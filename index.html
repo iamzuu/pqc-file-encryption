@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PQC Enkripsi File</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #eeeae4;
+      --surface:   #f7f5f1;
+      --surface-2: #efece7;
+      --border:    #e2ddd6;
+      --accent:    #8a9e90;
+      --accent-bg: #e8f0ea;
+      --text:      #3a3530;
+      --text-2:    #9a9088;
+      --text-3:    #c4b8ae;
+      --shadow:    0 4px 20px rgba(0,0,0,0.08);
+      --shadow-sm: 0 2px 8px rgba(0,0,0,0.06);
+      --r:         20px;
+      --r-sm:      12px;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      padding: 32px 16px 64px;
+    }
+
+    #app { max-width: 660px; margin: 0 auto; }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    header .logo {
+      width: 52px; height: 52px;
+      background: var(--accent);
+      border-radius: 16px;
+      display: grid; place-items: center;
+      font-size: 24px;
+      margin: 0 auto 14px;
+      box-shadow: var(--shadow);
+    }
+    header h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+    header p  { color: var(--text-2); font-size: 13px; margin-top: 6px; }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex; gap: 4px;
+      background: var(--surface-2);
+      border-radius: var(--r);
+      padding: 6px;
+      margin-bottom: 24px;
+    }
+    .tab {
+      flex: 1; padding: 10px 16px;
+      border: none; border-radius: calc(var(--r) - 4px);
+      background: transparent; color: var(--text-2);
+      font-family: inherit; font-size: 14px; font-weight: 500;
+      cursor: pointer; transition: all .2s;
+    }
+    .tab.active {
+      background: var(--surface); color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    /* ── Panel ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border-radius: var(--r);
+      padding: 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 16px; font-weight: 600; margin-bottom: 6px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-desc { font-size: 13px; color: var(--text-2); margin-bottom: 22px; line-height: 1.6; }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent-bg); color: var(--accent);
+      font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 100px;
+    }
+
+    /* ── Dropzone ── */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--r-sm);
+      padding: 36px 24px;
+      text-align: center; cursor: pointer;
+      transition: all .2s; position: relative;
+    }
+    .dropzone:hover, .dropzone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+    }
+    .dropzone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0;
+      cursor: pointer; width: 100%; height: 100%;
+    }
+    .dropzone-icon { font-size: 32px; margin-bottom: 10px; }
+    .dropzone strong { display: block; font-size: 15px; margin-bottom: 4px; }
+    .dropzone p { font-size: 13px; color: var(--text-2); }
+
+    /* ── File info chip ── */
+    .file-info {
+      display: none; align-items: center; gap: 12px;
+      background: var(--accent-bg);
+      border-radius: var(--r-sm);
+      padding: 12px 16px; margin-top: 12px;
+    }
+    .file-info.show { display: flex; }
+    .file-info-icon { font-size: 22px; }
+    .file-info-meta { flex: 1; min-width: 0; }
+    .file-info-name {
+      font-size: 14px; font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .file-info-size { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+    .file-remove {
+      background: none; border: none; color: var(--text-3);
+      cursor: pointer; font-size: 18px; line-height: 1; padding: 0; flex-shrink: 0;
+    }
+    .file-remove:hover { color: var(--text); }
+
+    /* ── Key input area ── */
+    .key-section { margin-top: 20px; }
+    .key-section label {
+      display: block; font-size: 13px; font-weight: 500;
+      color: var(--text-2); margin-bottom: 8px;
+    }
+    .key-input-row { display: flex; gap: 8px; align-items: stretch; }
+    .key-input {
+      flex: 1;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 10px 14px;
+      font-family: monospace; font-size: 12px; color: var(--text);
+      resize: none; height: 72px; transition: border-color .2s;
+    }
+    .key-input:focus { outline: none; border-color: var(--accent); }
+    .key-upload-btn {
+      position: relative;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 0 14px;
+      font-size: 12px; font-family: inherit; color: var(--text-2);
+      cursor: pointer; white-space: nowrap; transition: all .2s;
+    }
+    .key-upload-btn input {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer;
+    }
+    .key-upload-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    /* ── Buttons ── */
+    .btn {
+      width: 100%; padding: 14px; border: none;
+      border-radius: var(--r-sm);
+      font-family: inherit; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: all .2s; margin-top: 20px;
+    }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover:not(:disabled) { opacity: .88; transform: translateY(-1px); }
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ── Key pair result ── */
+    .key-pair {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; margin-top: 20px;
+    }
+    .key-box {
+      background: var(--surface-2);
+      border-radius: var(--r-sm); padding: 16px;
+    }
+    .key-box-label {
+      font-size: 11px; font-weight: 700; color: var(--text-2);
+      text-transform: uppercase; letter-spacing: .6px; margin-bottom: 8px;
+    }
+    .key-preview {
+      font-size: 11px; color: var(--text-3);
+      word-break: break-all; margin-bottom: 12px;
+      font-family: monospace; line-height: 1.5;
+    }
+    .btn-dl {
+      width: 100%; padding: 8px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit; font-size: 13px; font-weight: 500; color: var(--text);
+      cursor: pointer; transition: all .2s;
+    }
+    .btn-dl:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Separator ── */
+    .sep { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+
+    /* ── Alerts ── */
+    .alert { display: none; padding: 12px 16px; border-radius: var(--r-sm); font-size: 13px; margin-top: 16px; line-height: 1.5; }
+    .alert.show { display: block; }
+    .alert-success { background: var(--accent-bg); color: #3a6645; border: 1px solid #b8d8be; }
+    .alert-error   { background: #fce8e8; color: #7a2828; border: 1px solid #f0c0c0; }
+
+    /* ── Warning box ── */
+    .warning {
+      background: #fdf4e3; border: 1px solid #f0d898;
+      border-radius: var(--r-sm); padding: 12px 16px;
+      font-size: 13px; color: #7a5a10; margin-top: 16px; line-height: 1.6;
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+      border-radius: 50%; animation: spin .75s linear infinite;
+      margin-right: 8px; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Loading overlay ── */
+    #loading-overlay {
+      position: fixed; inset: 0; z-index: 999;
+      background: var(--bg);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 20px;
+      transition: opacity .4s, visibility .4s;
+    }
+    #loading-overlay.hidden {
+      opacity: 0; visibility: hidden; pointer-events: none;
+    }
+    .loading-logo {
+      width: 64px; height: 64px;
+      background: var(--accent); border-radius: 20px;
+      display: grid; place-items: center;
+      font-size: 28px;
+      box-shadow: var(--shadow);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1);   opacity: 1; }
+      50%       { transform: scale(.93); opacity: .75; }
+    }
+    .loading-bar-wrap {
+      width: 180px; height: 4px;
+      background: var(--border); border-radius: 100px; overflow: hidden;
+    }
+    .loading-bar {
+      height: 100%; width: 30%;
+      background: var(--accent); border-radius: 100px;
+      animation: slide 1.2s ease-in-out infinite;
+    }
+    @keyframes slide {
+      0%   { transform: translateX(-100%); width: 40%; }
+      50%  { width: 60%; }
+      100% { transform: translateX(350%); width: 40%; }
+    }
+    .loading-text {
+      font-size: 13px; color: var(--text-2); font-weight: 500;
+    }
+    #loading-error {
+      display: none;
+      font-size: 13px; color: #8a3030;
+      background: #fce8e8; border: 1px solid #f0c0c0;
+      border-radius: var(--r-sm); padding: 10px 16px;
+      max-width: 280px; text-align: center;
+    }
+
+    /* ── How-to steps ── */
+    .steps { counter-reset: step; margin-top: 0; padding: 0; list-style: none; }
+    .steps li {
+      counter-increment: step;
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+      font-size: 13px; color: var(--text-2); line-height: 1.6;
+    }
+    .steps li:last-child { border: none; }
+    .steps li::before {
+      content: counter(step);
+      flex-shrink: 0;
+      width: 22px; height: 22px;
+      background: var(--accent); color: white;
+      border-radius: 50%; display: grid; place-items: center;
+      font-size: 11px; font-weight: 700; margin-top: 1px;
+    }
+    .steps li strong { color: var(--text); }
+  </style>
+</head>
+<body>
+<!-- Loading overlay -->
+<div id="loading-overlay">
+  <div class="loading-logo">🔐</div>
+  <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+  <div class="loading-text">Memuat library PQC…</div>
+  <div id="loading-error"></div>
+</div>
+
+<div id="app">
+
+  <header>
+    <div class="logo">🔐</div>
+    <h1>PQC File Encryptor</h1>
+    <p>Enkripsi file dengan Post-Quantum Cryptography — ML-KEM-768 (FIPS 203) + AES-256-GCM</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="keygen">🗝 Buat Kunci</button>
+    <button class="tab" data-tab="encrypt">🔒 Enkripsi</button>
+    <button class="tab" data-tab="decrypt">🔓 Dekripsi</button>
+  </nav>
+
+  <!-- ═══ TAB: KEY GEN ═══ -->
+  <div id="tab-keygen" class="panel active">
+    <div class="card">
+      <div class="card-title">Buat Pasangan Kunci <span class="badge">ML-KEM-768</span></div>
+      <div class="card-desc">
+        Generate kunci publik &amp; privat. Kunci publik dibagikan ke pengirim; kunci privat disimpan sendiri dan <strong>jangan pernah dibagikan</strong>.
+      </div>
+
+      <ul class="steps">
+        <li><span><strong>Klik tombol</strong> di bawah untuk membuat pasangan kunci baru.</span></li>
+        <li><span><strong>Unduh kunci publik</strong> (.pub) — bagikan ke siapa pun yang ingin mengirim file terenkripsi kepadamu.</span></li>
+        <li><span><strong>Unduh kunci privat</strong> (.key) — simpan aman, diperlukan untuk mendekripsi.</span></li>
+      </ul>
+
+      <button class="btn btn-primary" id="btn-generate" style="margin-top:22px;">
+        Buat Kunci Baru
+      </button>
+
+      <div id="keygen-result" style="display:none">
+        <hr class="sep">
+        <div class="key-pair">
+          <div class="key-box">
+            <div class="key-box-label">Kunci Publik</div>
+            <div class="key-preview" id="pub-preview">—</div>
+            <button class="btn-dl" id="btn-dl-pub">⬇ Unduh .pub</button>
+          </div>
+          <div class="key-box">
+            <div class="key-box-label">Kunci Privat</div>
+            <div class="key-preview" id="priv-preview">—</div>
+            <button class="btn-dl" id="btn-dl-priv">⬇ Unduh .key</button>
+          </div>
+        </div>
+        <div class="warning">
+          ⚠️ <strong>Simpan kunci privat (.key) di tempat yang aman.</strong> Jika hilang, file yang sudah terenkripsi tidak bisa dipulihkan sama sekali.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: ENCRYPT ═══ -->
+  <div id="tab-encrypt" class="panel">
+    <div class="card">
+      <div class="card-title">Enkripsi File</div>
+      <div class="card-desc">
+        Seret file apa pun ke zona di bawah, lalu muat kunci publik penerima. File asli tidak akan berubah — hasil enkripsi diunduh sebagai file <code>.pqc</code>.
+      </div>
+
+      <div class="dropzone" id="enc-dropzone">
+        <input type="file" id="enc-file-input">
+        <div class="dropzone-icon">📂</div>
+        <strong>Seret &amp; lepas file di sini</strong>
+        <p>atau klik untuk memilih file</p>
+      </div>
+      <div class="file-info" id="enc-file-info">
+        <span class="file-info-icon">📄</span>
+        <div class="file-info-meta">
+          <div class="file-info-name" id="enc-file-name"></div>
+          <div class="file-info-size" id="enc-file-size"></div>
+        </div>
+        <button class="file-remove" id="enc-remove" title="Hapus">✕</button>
+      </div>
+
+      <div class="key-section">
+        <label>Kunci Publik Penerima</label>
+        <div class="key-input-row">
+          <textarea class="key-input" id="enc-pubkey" placeholder="Tempel base64 kunci publik di sini…"></textarea>
+          <button class="key-upload-btn">
+            <input type="file" id="enc-key-file" accept=".pub,.key,.txt">
+            📂 Muat File
+          </button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="btn-encrypt" disabled>Enkripsi &amp; Unduh</button>
+      <div class="alert" id="enc-alert"></div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: DECRYPT ═══ -->
+  <div id="tab-decrypt" class="panel">
+    <div class="card">
+      <div class="card-title">Dekripsi File</div>
+      <div class="card-desc">
+        Seret file <code>.pqc</code> yang terenkripsi, lalu muat kunci privat milikmu. File asli akan diunduh kembali dengan nama semula.
+      </div>
+
+      <div class="dropzone" id="dec-dropzone">
+        <input type="file" id="dec-file-input" accept=".pqc">
+        <div class="dropzone-icon">🔒</div>
+        <strong>Seret &amp; lepas file .pqc di sini</strong>
+        <p>atau klik untuk memilih file</p>
+      </div>
+      <div class="file-info" id="dec-file-info">
+        <span class="file-info-icon">🔒</span>
+        <div class="file-info-meta">
+          <div class="file-info-name" id="dec-file-name"></div>
+          <div class="file-info-size" id="dec-file-size"></div>
+        </div>
+        <button class="file-remove" id="dec-remove" title="Hapus">✕</button>
+      </div>
+
+      <div class="key-section">
+        <label>Kunci Privat Kamu</label>
+        <div class="key-input-row">
+          <textarea class="key-input" id="dec-seckey" placeholder="Tempel base64 kunci privat di sini…"></textarea>
+          <button class="key-upload-btn">
+            <input type="file" id="dec-key-file" accept=".key,.pub,.txt">
+            📂 Muat File
+          </button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="btn-decrypt" disabled>Dekripsi &amp; Unduh</button>
+      <div class="alert" id="dec-alert"></div>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<script type="module">
+// ─────────────────────────────────────────────
+//  Import ML-KEM-768 dari mlkem (NIST FIPS 203)
+// ─────────────────────────────────────────────
+const overlay   = document.getElementById('loading-overlay');
+const loadErrEl = document.getElementById('loading-error');
+const loadText  = overlay.querySelector('.loading-text');
+
+let MlKem768;
+try {
+  loadText.textContent = 'Mengunduh library PQC…';
+  ({ MlKem768 } = await import('https://esm.sh/mlkem@2.7.2'));
+  if (!MlKem768) throw new Error('MlKem768 tidak ditemukan dalam modul');
+  loadText.textContent = 'Siap!';
+  overlay.classList.add('hidden');
+} catch (e) {
+  loadText.textContent = 'Gagal memuat library';
+  loadErrEl.style.display = 'block';
+  loadErrEl.textContent = '⚠️ Gagal memuat library PQC: ' + e.message + '. Pastikan terhubung ke internet lalu refresh.';
+}
+
+// ─── Helpers ─────────────────────────────────
+const b64enc = bytes => btoa(String.fromCharCode(...bytes));
+const b64dec = str => {
+  const bin = atob(str.trim());
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
+};
+
+const fmt = n =>
+  n < 1024 ? n + ' B' :
+  n < 1_048_576 ? (n / 1024).toFixed(1) + ' KB' :
+  (n / 1_048_576).toFixed(2) + ' MB';
+
+function concat(...arrays) {
+  const len = arrays.reduce((s, a) => s + a.length, 0);
+  const out = new Uint8Array(len);
+  let off = 0;
+  for (const a of arrays) { out.set(a, off); off += a.length; }
+  return out;
+}
+
+const u16 = n => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, n); return b; };
+const u32 = n => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n); return b; };
+
+function showAlert(el, type, msg) { el.className = `alert alert-${type} show`; el.textContent = msg; }
+function hideAlert(el) { el.className = 'alert'; }
+
+function showProcess(msg) {
+  loadText.textContent = msg;
+  loadErrEl.style.display = 'none';
+  overlay.classList.remove('hidden');
+}
+function hideProcess() { overlay.classList.add('hidden'); }
+
+// ─── Format file terenkripsi ──────────────────
+// [4 B magic "PQC1"] [2 B filename len] [N B filename UTF-8]
+// [4 B kyber-ct len] [M B kyber ciphertext]
+// [12 B AES-GCM IV]  [rest: ciphertext AES-GCM]
+const MAGIC = new Uint8Array([0x50, 0x51, 0x43, 0x31]); // "PQC1"
+
+// ─── Enkripsi ─────────────────────────────────
+async function encryptFile(file, pubKeyB64) {
+  const pubKey = b64dec(pubKeyB64);
+  if (pubKey.length !== 1184) throw new Error(`Ukuran kunci publik salah: ${pubKey.length} byte (harusnya 1184)`);
+
+  const kem = new MlKem768();
+  const [cipherText, sharedSecret] = await kem.encap(pubKey);
+
+  const aesKey = await crypto.subtle.importKey('raw', sharedSecret, { name: 'AES-GCM' }, false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plainBuf = new Uint8Array(await file.arrayBuffer());
+  const encBuf = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, plainBuf));
+
+  const nameBytes = new TextEncoder().encode(file.name);
+  return concat(MAGIC, u16(nameBytes.length), nameBytes, u32(cipherText.length), cipherText, iv, encBuf);
+}
+
+// ─── Dekripsi ─────────────────────────────────
+async function decryptFile(buffer, secKeyB64) {
+  const bytes = new Uint8Array(buffer);
+  const dv = new DataView(buffer);
+  let off = 0;
+
+  const magic = String.fromCharCode(...bytes.slice(0, 4));
+  if (magic !== 'PQC1') throw new Error('Bukan file PQC yang valid (magic bytes salah)');
+  off += 4;
+
+  const nameLen = dv.getUint16(off); off += 2;
+  const filename = new TextDecoder().decode(bytes.slice(off, off + nameLen)); off += nameLen;
+
+  const ctLen = dv.getUint32(off); off += 4;
+  const kyberCt = bytes.slice(off, off + ctLen); off += ctLen;
+
+  const iv = bytes.slice(off, off + 12); off += 12;
+  const encData = bytes.slice(off);
+
+  const secKey = b64dec(secKeyB64);
+  if (secKey.length !== 2400) throw new Error(`Ukuran kunci privat salah: ${secKey.length} byte (harusnya 2400)`);
+
+  const kem = new MlKem768();
+  const sharedSecret = await kem.decap(kyberCt, secKey);
+
+  const aesKey = await crypto.subtle.importKey('raw', sharedSecret, { name: 'AES-GCM' }, false, ['decrypt']);
+  let plainBuf;
+  try {
+    plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, encData);
+  } catch {
+    throw new Error('Dekripsi gagal — kunci privat salah atau file rusak');
+  }
+
+  return { filename, data: new Uint8Array(plainBuf) };
+}
+
+function downloadBytes(bytes, filename) {
+  const url = URL.createObjectURL(new Blob([bytes]));
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+// ─── Tab switching ────────────────────────────
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ─── Dropzone helper ──────────────────────────
+function makeDropzone({ dropzoneId, inputId, infoId, nameId, sizeId, removeId }, onFile) {
+  const dz     = document.getElementById(dropzoneId);
+  const input  = document.getElementById(inputId);
+  const info   = document.getElementById(infoId);
+  const nameEl = document.getElementById(nameId);
+  const sizeEl = document.getElementById(sizeId);
+  const rmBtn  = document.getElementById(removeId);
+
+  function set(file) {
+    if (!file) return;
+    nameEl.textContent = file.name;
+    sizeEl.textContent = fmt(file.size);
+    info.classList.add('show');
+    onFile(file);
+  }
+
+  input.addEventListener('change', () => set(input.files[0]));
+  dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', ()  => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('drag-over');
+    set(e.dataTransfer.files[0]);
+  });
+  rmBtn.addEventListener('click', () => {
+    info.classList.remove('show');
+    input.value = '';
+    onFile(null);
+  });
+}
+
+// ─── Key Gen ──────────────────────────────────
+let genKeys = null;
+
+document.getElementById('btn-generate').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-generate');
+  btn.disabled = true;
+  showProcess('Membuat pasangan kunci ML-KEM-768…');
+  try {
+    const kem = new MlKem768();
+    const [publicKey, secretKey] = await kem.generateKeyPair();
+    genKeys = { publicKey, secretKey };
+    document.getElementById('pub-preview').textContent  = b64enc(publicKey).slice(0, 48) + '…';
+    document.getElementById('priv-preview').textContent = b64enc(secretKey).slice(0, 48) + '…';
+    document.getElementById('keygen-result').style.display = '';
+  } catch (e) {
+    alert('Gagal membuat kunci: ' + e.message);
+  } finally {
+    hideProcess();
+    btn.innerHTML = '↻ Buat Kunci Baru';
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('btn-dl-pub').addEventListener('click', () => {
+  if (!genKeys) return;
+  downloadBytes(new TextEncoder().encode(b64enc(genKeys.publicKey)), 'pqc-public.pub');
+});
+document.getElementById('btn-dl-priv').addEventListener('click', () => {
+  if (!genKeys) return;
+  downloadBytes(new TextEncoder().encode(b64enc(genKeys.secretKey)), 'pqc-private.key');
+});
+
+// ─── Encrypt Tab ──────────────────────────────
+let encFile = null;
+
+makeDropzone(
+  { dropzoneId: 'enc-dropzone', inputId: 'enc-file-input', infoId: 'enc-file-info',
+    nameId: 'enc-file-name', sizeId: 'enc-file-size', removeId: 'enc-remove' },
+  f => { encFile = f; refreshEncBtn(); }
+);
+
+const encPubKeyEl = document.getElementById('enc-pubkey');
+const encBtn      = document.getElementById('btn-encrypt');
+const encAlert    = document.getElementById('enc-alert');
+
+const refreshEncBtn = () => { encBtn.disabled = !(encFile && encPubKeyEl.value.trim()); };
+encPubKeyEl.addEventListener('input', refreshEncBtn);
+
+document.getElementById('enc-key-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  encPubKeyEl.value = (await f.text()).trim();
+  refreshEncBtn();
+});
+
+encBtn.addEventListener('click', async () => {
+  hideAlert(encAlert);
+  encBtn.disabled = true;
+  showProcess(`Mengenkripsi "${encFile.name}"…`);
+  try {
+    const out = await encryptFile(encFile, encPubKeyEl.value.trim());
+    downloadBytes(out, encFile.name + '.pqc');
+    showAlert(encAlert, 'success', `✓ File "${encFile.name}" berhasil dienkripsi → ${encFile.name}.pqc`);
+  } catch (e) {
+    showAlert(encAlert, 'error', '✗ ' + e.message);
+  } finally {
+    hideProcess();
+    encBtn.textContent = 'Enkripsi & Unduh';
+    refreshEncBtn();
+  }
+});
+
+// ─── Decrypt Tab ──────────────────────────────
+let decFile = null;
+
+makeDropzone(
+  { dropzoneId: 'dec-dropzone', inputId: 'dec-file-input', infoId: 'dec-file-info',
+    nameId: 'dec-file-name', sizeId: 'dec-file-size', removeId: 'dec-remove' },
+  f => { decFile = f; refreshDecBtn(); }
+);
+
+const decSecKeyEl = document.getElementById('dec-seckey');
+const decBtn      = document.getElementById('btn-decrypt');
+const decAlert    = document.getElementById('dec-alert');
+
+const refreshDecBtn = () => { decBtn.disabled = !(decFile && decSecKeyEl.value.trim()); };
+decSecKeyEl.addEventListener('input', refreshDecBtn);
+
+document.getElementById('dec-key-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  decSecKeyEl.value = (await f.text()).trim();
+  refreshDecBtn();
+});
+
+decBtn.addEventListener('click', async () => {
+  hideAlert(decAlert);
+  decBtn.disabled = true;
+  showProcess(`Mendekripsi "${decFile.name}"…`);
+  try {
+    const buf = await decFile.arrayBuffer();
+    const { filename, data } = await decryptFile(buf, decSecKeyEl.value.trim());
+    downloadBytes(data, filename);
+    showAlert(decAlert, 'success', `✓ File "${filename}" berhasil didekripsi dan diunduh.`);
+  } catch (e) {
+    showAlert(decAlert, 'error', '✗ ' + e.message);
+  } finally {
+    hideProcess();
+    decBtn.textContent = 'Dekripsi & Unduh';
+    refreshDecBtn();
+  }
+});
+</script>
+</body>
+</html>
